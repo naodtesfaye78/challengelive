@@ -10,7 +10,7 @@ const fs = require('fs');
 const path = require('path');
 
 const DAY = 24 * 60 * 60 * 1000;
-const FINAL = new Set(['rejected', 'declined', 'skipped', 'completed']);
+const FINAL = new Set(['declined', 'completed', 'not_completed']);
 
 function createStore(options) {
   const o = options || {};
@@ -23,12 +23,10 @@ function createStore(options) {
 
   function defaults() {
     return {
-      settings: { customDaresOpen: true, qaOpen: true, freeMenuMode: false, disabled: [] },
-      dares: [],
-      questions: [],
-      poll: null,
-      lastPoll: null,
-      goal: null,
+      settings: { freeMenuMode: false, disabled: [] },
+      dares: [], // every dare: waiting -> promised -> completed | not_completed, or declined
+      reports: [], // viewer reports: open -> explained -> confirmed | dismissed
+      overlayKey: null, // secret for the OBS overlay link
     };
   }
 
@@ -84,10 +82,13 @@ function createStore(options) {
   function prune() {
     const t = now();
     for (const ch of Object.values(db.channels)) {
-      ch.dares = ch.dares.filter((d) => !(FINAL.has(d.status) && t - (d.decidedAt || d.createdAt) > 30 * DAY));
-      ch.questions = ch.questions.filter((q) => !((q.status === 'answered' || q.status === 'hidden' || q.status === 'rejected') && t - q.createdAt > 30 * DAY));
+      const keep = new Set(ch.reports.filter((r) => r.status === 'open' || r.status === 'explained').map((r) => r.dareId));
+      // History is kept for a year so viewers can see whether a streamer keeps promises.
+      ch.dares = ch.dares.filter((d) => !(FINAL.has(d.status) && !keep.has(d.id) && t - (d.finishedAt || d.decidedAt || d.createdAt) > 365 * DAY));
+      const ids = new Set(ch.dares.map((d) => d.id));
+      ch.reports = ch.reports.filter((r) => ids.has(r.dareId));
     }
-    for (const [k, v] of Object.entries(db.tx)) if (t - v.at > 120 * DAY) delete db.tx[k];
+    for (const [k, v] of Object.entries(db.tx)) if (t - v.at > 400 * DAY) delete db.tx[k];
     touch();
   }
 

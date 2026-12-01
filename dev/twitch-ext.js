@@ -1,5 +1,5 @@
 /* A FAKE version of Twitch's helper script, used only in test mode (DEV_HARNESS=1).
-   It pretends to be Twitch so ChallengeLive can be tested without Twitch.
+   It pretends to be Twitch so DARE ME can be tested without Twitch.
    Options come from the page address, for example:
    ?role=viewer&user=1001&bits=1&linked=1&channel=9999 */
 (function () {

@@ -1,8 +1,8 @@
 {
-  "name": "challengelive",
+  "name": "dareme",
   "version": "0.1.0",
   "private": true,
-  "description": "ChallengeLive - Live Dares, voting, community goal and Q&A for Twitch",
+  "description": "DARE ME - viewers use Twitch Bits to dare streamers, who accept, perform and are held to their promises",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

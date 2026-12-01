@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DARE ME admin</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="admin" class="pad">
+    <h1>DARE ME admin</h1>
+    <p class="muted small">Review reports. Enter your admin key (the ADMIN_KEY you set on the server).</p>
+    <input type="password" id="key" placeholder="Admin key" autocomplete="off">
+    <div class="actions"><button class="btn" id="go">Open reports</button> <button class="btn ghost" id="closed">Closed reports</button></div>
+    <div id="msg"></div>
+    <div id="list"></div>
+  </div>
+  <script src="admin.js"></script>
+</body>
+</html>

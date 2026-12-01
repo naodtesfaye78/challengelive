@@ -21,32 +21,29 @@ function loadConfig(env) {
     .filter(Boolean)
     .map((s) => Buffer.from(s, 'base64'));
   if (secretKeys.length === 0) {
-    throw new Error('TWITCH_EXTENSION_SECRET is not set. Copy it from the Twitch Developer Console (Extension Settings > Extension Client Secret).');
+    throw new Error('TWITCH_EXTENSION_SECRET is not set. Copy it from the Twitch Developer Console (Extension Settings > Extension Secrets).');
   }
 
-  const provider = (e.MODERATION_PROVIDER || 'mock').trim();
-  if (provider === 'anthropic' && !e.ANTHROPIC_API_KEY) {
-    throw new Error('MODERATION_PROVIDER=anthropic needs ANTHROPIC_API_KEY.');
-  }
-  if (production && provider === 'mock') {
-    // Not fatal, so a first deploy works, but loudly flagged.
-    // eslint-disable-next-line no-console
-    console.warn('[config] WARNING: MODERATION_PROVIDER=mock is a simple keyword checker. Use anthropic for real use.');
-  }
+  const adminKey = (e.ADMIN_KEY || '').trim();
+  if (adminKey && adminKey.length < 16) throw new Error('ADMIN_KEY must be at least 16 characters long.');
+
+  // Test-only: make countdowns shorter (e.g. 0.05 = 5% of the normal time).
+  const scale = Number(e.DEV_TIMER_SCALE);
+  const devTimerScale = devHarness && scale > 0 && scale <= 1 ? scale : 1;
 
   return Object.freeze({
     production,
     devHarness,
+    devTimerScale,
     port: Number(e.PORT) || 3000,
     secretKeys,
+    adminKey,
     clientId: (e.TWITCH_EXTENSION_CLIENT_ID || '').trim(),
     apiClientId: (e.TWITCH_API_CLIENT_ID || e.TWITCH_EXTENSION_CLIENT_ID || '').trim(),
     apiClientSecret: (e.TWITCH_API_CLIENT_SECRET || '').trim(),
     allowedOrigins: (e.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean),
     publicUrl: (e.PUBLIC_URL || '').trim().replace(/\/+$/, ''),
-    dataFile: e.DATA_FILE || './data/challengelive.json',
-    moderationProvider: provider,
-    moderationTimeoutMs: Number(e.MODERATION_TIMEOUT_MS) || 8000,
+    dataFile: e.DATA_FILE || './data/dareme.json',
     trustProxy: e.TRUST_PROXY !== '0',
   });
 }

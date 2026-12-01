@@ -1,7 +1,6 @@
 'use strict';
 const { loadConfig, DEV_SECRET_B64 } = require('../backend/config');
 const { createStore } = require('../backend/store');
-const { createModerator } = require('../backend/moderation');
 const { createTwitchService } = require('../backend/twitchService');
 const { createApp } = require('../backend/app');
 const { signHs256 } = require('../backend/jwt');
@@ -10,13 +9,12 @@ const SECRET = Buffer.from(DEV_SECRET_B64, 'base64');
 
 async function start(opts) {
   const o = opts || {};
-  const config = loadConfig({ DEV_HARNESS: o.dev === false ? undefined : '1', TWITCH_EXTENSION_SECRET: DEV_SECRET_B64, NODE_ENV: 'test', TWITCH_EXTENSION_CLIENT_ID: 'abc123' });
+  const config = loadConfig({ DEV_HARNESS: o.dev === false ? undefined : '1', TWITCH_EXTENSION_SECRET: DEV_SECRET_B64, NODE_ENV: 'test', TWITCH_EXTENSION_CLIENT_ID: 'abc123', ADMIN_KEY: o.admin === false ? undefined : 'test-admin-key-123456', ...(o.env || {}) });
   const clock = { t: Date.now() };
   const now = () => clock.t;
   const store = createStore({ file: null, now });
-  const moderate = o.moderate || createModerator({ providerName: 'mock' });
   const twitch = createTwitchService({ secretKeys: config.secretKeys, now });
-  const app = createApp({ config, store, moderate, twitch, now });
+  const app = createApp({ config, store, twitch, now });
   await new Promise((r) => app.server.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + app.server.address().port;
   function token(role, user, channel, extra) {

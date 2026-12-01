@@ -1,26 +1,49 @@
-# ChallengeLive - Live Dares (Twitch Panel Extension)
+# DARE ME
 
-Viewers send dares (paid menu dares with Bits, or free custom dares checked by AI), vote on the next dare,
-fill a community Bits goal and ask questions. The streamer always decides: accept, decline, skip, complete.
+Viewers use **Twitch Bits** to pick a dare from a fixed menu. The streamer sees it and presses **ACCEPT** or **DECLINE**.
+Accepted dares become **PROMISED** and a countdown starts. The streamer presses **DONE** when finished.
+If an accepted dare is not performed, the paying viewer can **REPORT** it, the streamer can explain, and an admin decides.
+Nothing is ever completed automatically. The streamer's record of completed / not completed dares is shown to viewers.
 
-## Try it on your computer with a fake Twitch (no Twitch needed)
-    npm run dev          # then open http://localhost:3000/dev/
-    npm test             # 22 automated checks
-    python3 tests/ui_test.py   # real-browser click-through (needs Playwright)
+Zero dependencies. Needs Node 18 or newer.
 
-## Folders
-- backend/    the server (no packages to install)
-- extension/  the screens Twitch shows (viewer.html, live_config.html, config.html)
-- dev/        the fake Twitch used for testing only
-- tests/      automated tests
+## Screens (all in `extension/`)
+| File | What it is | Twitch type |
+|---|---|---|
+| `viewer.html` | Menu, my dares, history (streamer also gets controls) | Panel |
+| `component.html` | same as viewer | Video Component |
+| `mobile.html` | same as viewer | Mobile |
+| `video_overlay.html` | DARE ME box on top of the video (reads only) | Video Overlay |
+| `live_config.html` | streamer controls | Live Config |
+| `config.html` | short help text | Config |
+| `overlay.html?key=...` | the box for OBS / Streamlabs (Browser Source), shown on the streamer's own broadcast | not part of Twitch |
+| `admin.html` | admin review of reports (needs `ADMIN_KEY`) | not part of Twitch |
 
-## Real deployment
-1. Put this folder in a GitHub repo, create a Railway project from it.
-2. Set the variables listed in `.env.example`.
-3. Open `https://YOUR-URL/extension.zip` - that file is what you upload to Twitch Hosted Test (it already points at your server).
+## Run it locally with a fake Twitch
+```
+DEV_HARNESS=1 node server.js        # then open http://localhost:3000/dev/
+DEV_HARNESS=1 DEV_TIMER_SCALE=0.05 ADMIN_KEY=some-long-admin-key node server.js   # short countdowns for testing
+```
+## Tests
+```
+node --test tests/*.test.js          # 24 server tests
+python3 tests/ui_test.py             # real browser click-through (needs python playwright + chromium)
+```
 
-## What is verified vs assumed
-- Verified in Twitch docs: signed-token login (HS256, base64 secret), Bits only for Extension-defined products, banned Bits wording, no free-form-text Bits, voting with Bits allowed.
-- Our decision: fixed paid menu; free custom dares; goal dare is one the streamer picks from the same fixed menu; "test mode" is off by default.
-- Assumed, confirm in your first real Bits test: the exact layout of the Bits receipt (`data.transactionId`, `data.userId`, `data.product.sku`, `data.product.cost.amount`).
-- Updates reach screens by checking the server every 3-6 seconds (not instant Twitch push).
+## Dare life cycle
+`waiting` -> (ACCEPT) `promised` -> (DONE) `completed` or ("I couldn't do it") `not_completed`; `waiting` -> (DECLINE) `declined`.
+Report: only the paying viewer, only while the dare is still `promised`, only after the countdown ended, once per dare.
+Admin: "Confirm: NOT COMPLETED" or "Dismiss: keep COMPLETED". No automatic punishment. No refund is promised or done by this app.
+
+## Bits products to create in the Twitch console (Monetization tab)
+Same SKU, same Bits amount as `backend/catalog.js`:
+`dm_dance_30` 100, `dm_sing_song` 100, `dm_accent_120` 100, `dm_pushups_10` 50, `dm_onehand_game` 200, `dm_story` 150.
+
+## Environment variables
+See `.env.example`. Main ones: `TWITCH_EXTENSION_SECRET`, `TWITCH_EXTENSION_CLIENT_ID`, `ADMIN_KEY`, `DATA_FILE`.
+
+## Still needs real Twitch checks
+- Bits receipts are verified with the extension secret, but the exact receipt layout is an assumption until one real Bits test is done.
+- Real Bits only work on channels that can receive Bits; the app checks `isBitsEnabled`.
+- Twitch review of the extension and developer onboarding for payouts.
+- Data is a JSON file: use a disk that survives restarts.

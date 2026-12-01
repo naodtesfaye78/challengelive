@@ -2,19 +2,19 @@
 
 const { loadConfig } = require('./backend/config');
 const { createStore } = require('./backend/store');
-const { createModerator } = require('./backend/moderation');
 const { createTwitchService } = require('./backend/twitchService');
 const { createApp } = require('./backend/app');
 
 const config = loadConfig();
 const store = createStore({ file: config.dataFile });
-const moderate = createModerator({ providerName: config.moderationProvider, timeoutMs: config.moderationTimeoutMs });
 const twitch = createTwitchService({ secretKeys: config.secretKeys, apiClientId: config.apiClientId, apiClientSecret: config.apiClientSecret });
-const app = createApp({ config, store, moderate, twitch });
+const app = createApp({ config, store, twitch });
+const pruner = setInterval(() => store.prune(), 6 * 3600 * 1000);
+pruner.unref();
 
 app.server.listen(config.port, () => {
   // eslint-disable-next-line no-console
-  console.log('ChallengeLive is running on port ' + config.port + (config.devHarness ? ' (TEST MODE with fake Twitch)' : ''));
+  console.log('DARE ME is running on port ' + config.port + (config.devHarness ? ' (TEST MODE with fake Twitch)' : '') + (config.adminKey ? ' (admin page on)' : ' (admin page off: set ADMIN_KEY)'));
 });
 
 function shutdown() {
